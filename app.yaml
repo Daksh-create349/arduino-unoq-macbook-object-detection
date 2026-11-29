@@ -1,0 +1,7 @@
+name: MacBook Live Object Detection
+icon: 📷
+description: Real-time object detection streaming MacBook camera frames to Arduino UNO Q Object Detection Brick.
+
+bricks:
+  - arduino:web_ui
+  - arduino:object_detection

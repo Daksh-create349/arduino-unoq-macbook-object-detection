@@ -1,0 +1,257 @@
+<!--
+SPDX-FileCopyrightText: Copyright (C) Arduino s.r.l. and/or its affiliated companies
+
+SPDX-License-Identifier: MPL-2.0
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arduino UNO Q — Live Object Detection</title>
+    <link rel="icon" type="image/png" href="img/favicon.png" />
+    <link rel="stylesheet" type="text/css" href="fonts/fonts.css" />
+    <link rel="stylesheet" type="text/css" href="style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img
+            class="brand-logo"
+            src="img/RGB-Arduino-Logo_Color Inline Loop.svg"
+            alt="Arduino"
+          />
+          <div class="brand-titles">
+            <h1>UNO Q // LIVE OBJECT DETECTION</h1>
+            <span id="modelMeta" class="model-meta">Model: awaiting board</span>
+          </div>
+        </div>
+
+        <div class="connection-bar">
+          <div id="connectionBadge" class="status-pill is-disconnected">
+            <span class="status-dot"></span>
+            <span id="connectionText">Disconnected</span>
+          </div>
+
+          <form id="boardForm" class="board-form" autocomplete="off">
+            <label class="sr-only" for="boardUrlInput">Arduino UNO Q URL</label>
+            <input
+              id="boardUrlInput"
+              class="board-input"
+              type="url"
+              spellcheck="false"
+              placeholder="http://<board-name>.local:7000"
+              aria-label="Arduino UNO Q URL"
+            />
+            <button id="connectBtn" class="btn btn-secondary" type="submit">
+              Connect
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <div id="contextAlert" class="context-alert" hidden>
+        <div class="context-alert-body">
+          <strong>Secure Context Required for Camera Access</strong>
+          <p id="contextAlertMessage"></p>
+        </div>
+      </div>
+
+      <main class="workspace">
+        <section class="stage-column">
+          <div id="annotatedPanel" class="panel stage-panel">
+            <div class="panel-header">
+              <div class="panel-title-group">
+                <span class="panel-title">Annotated Detection Feed</span>
+                <span id="inferenceStatePill" class="micro-pill">Idle</span>
+              </div>
+              <div class="panel-actions">
+                <span id="stageHud" class="stage-hud">0 FPS · -- ms · 0 obj</span>
+                <button
+                  id="fullscreenBtn"
+                  class="btn btn-icon"
+                  type="button"
+                  title="Toggle Fullscreen"
+                  aria-label="Toggle Fullscreen"
+                >
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="viewport-frame viewport-primary">
+              <canvas id="annotatedCanvas"></canvas>
+              <div id="annotatedPlaceholder" class="viewport-placeholder">
+                <p>Click <strong>Start Camera</strong> to stream MacBook frames to Arduino UNO Q.</p>
+                <span>All object detection inference runs on the UNO Q board.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel preview-panel">
+            <div class="panel-header">
+              <div class="panel-title-group">
+                <span class="panel-title">Live MacBook Camera Preview</span>
+                <span id="cameraMeta" class="micro-pill">Camera off</span>
+              </div>
+            </div>
+            <div class="viewport-frame viewport-preview">
+              <video id="cameraVideo" autoplay playsinline muted></video>
+              <div id="previewPlaceholder" class="viewport-placeholder compact">
+                <span>Camera inactive</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="sidebar">
+          <section class="panel control-panel">
+            <div class="panel-header">
+              <span class="panel-title">Camera &amp; Stream</span>
+            </div>
+
+            <div class="panel-body controls-stack">
+              <div class="primary-actions">
+                <button id="toggleCameraBtn" class="btn btn-primary" type="button">
+                  Start Camera
+                </button>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="cameraSelect">Camera Source</label>
+                <select id="cameraSelect" class="select-input">
+                  <option value="">Default MacBook Camera</option>
+                </select>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field-label" for="resolutionSelect">Resolution</label>
+                  <select id="resolutionSelect" class="select-input">
+                    <option value="320x240">320 × 240 (Fast)</option>
+                    <option value="416x312" selected>416 × 312 (Balanced)</option>
+                    <option value="640x480">640 × 480 (Sharp)</option>
+                    <option value="960x540">960 × 540 (HD)</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="qualitySelect">JPEG Quality</label>
+                  <select id="qualitySelect" class="select-input">
+                    <option value="0.55">55% (Low BW)</option>
+                    <option value="0.72" selected>72% (Optimal)</option>
+                    <option value="0.85">85% (High)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <label class="field-label" for="fpsSlider">Target Detection Rate</label>
+                  <span id="fpsValue" class="mono-value">10 FPS</span>
+                </div>
+                <input
+                  id="fpsSlider"
+                  class="range-input"
+                  type="range"
+                  min="1"
+                  max="30"
+                  step="1"
+                  value="10"
+                />
+              </div>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <label class="field-label" for="confidenceSlider">Confidence Threshold</label>
+                  <div class="inline-control">
+                    <input
+                      id="confidenceInput"
+                      class="num-input"
+                      type="number"
+                      min="0.05"
+                      max="0.95"
+                      step="0.05"
+                      value="0.50"
+                      aria-label="Confidence threshold numeric input"
+                    />
+                    <button
+                      id="confidenceResetBtn"
+                      class="btn btn-ghost"
+                      type="button"
+                      title="Reset to 0.50"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+                <input
+                  id="confidenceSlider"
+                  class="range-input"
+                  type="range"
+                  min="0.05"
+                  max="0.95"
+                  step="0.05"
+                  value="0.50"
+                />
+              </div>
+            </div>
+          </section>
+
+          <section class="panel metrics-panel">
+            <div class="panel-header">
+              <span class="panel-title">Performance Telemetry</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-cell">
+                <span class="metric-label">Live FPS</span>
+                <strong id="metricFps" class="metric-value">0.0</strong>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-label">Inference</span>
+                <strong id="metricLatency" class="metric-value">-- ms</strong>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-label">Round-Trip</span>
+                <strong id="metricRtt" class="metric-value">-- ms</strong>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-label">Objects</span>
+                <strong id="metricCount" class="metric-value">0</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel detections-panel">
+            <div class="panel-header">
+              <span class="panel-title">Detected Objects</span>
+              <span id="detectionSummary" class="micro-pill">0 active</span>
+            </div>
+            <ul id="detectionsList" class="detections-list">
+              <li class="detections-empty">No detections yet.</li>
+            </ul>
+          </section>
+        </aside>
+      </main>
+
+      <section class="panel console-panel">
+        <div class="panel-header">
+          <button id="toggleConsoleBtn" class="console-toggle" type="button" aria-expanded="true">
+            <span class="panel-title">Diagnostic Console</span>
+            <span id="consoleCount" class="micro-pill">0 events</span>
+          </button>
+          <button id="clearConsoleBtn" class="btn btn-ghost" type="button">Clear</button>
+        </div>
+        <div id="consoleBody" class="console-body">
+          <div id="consoleOutput" class="console-output" role="log" aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
+
+    <script src="libs/socket.io.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
