@@ -1,8 +1,10 @@
-# Arduino UNO Q — MacBook Live Object Detection
+# Arduino UNO Q — MacBook Live Object Detection (No USB Webcam Required)
 
-Real-time AI object detection application that captures live video from a MacBook's built-in camera via the browser `MediaDevices` API, streams compressed JPEG frames over WebSocket (Socket.IO) to an **Arduino UNO Q**, runs inference directly on the board using the official **Object Detection Brick** (`arduino:object_detection` / YoloX-Nano), and renders synchronized bounding boxes, labels, confidence scores, and live telemetry in an Arduino-styled dark dashboard.
+Real-time AI object detection for **Arduino UNO Q** users who **do not have a USB webcam**.
 
-No external webcam, USB hub, smartphone camera, paid API, or cloud inference required.
+Instead of buying an external USB camera, USB-C hub, or relying on a smartphone, this app captures live video directly from your MacBook's built-in camera via the browser `MediaDevices` API, streams compressed JPEG frames over WebSocket (Socket.IO) to your **Arduino UNO Q**, runs all inference on the board using the official **Object Detection Brick** (`arduino:object_detection` / YoloX-Nano), and renders synchronized bounding boxes, labels, confidence scores, and live telemetry in an Arduino-styled dark dashboard.
+
+> **Why this exists:** Most Arduino UNO Q vision examples expect a USB webcam plugged into the board (often needing a powered USB-C hub). This project lets you run real on-board UNO Q object detection immediately using only the built-in camera already on your MacBook.
 
 ## Architecture
 
